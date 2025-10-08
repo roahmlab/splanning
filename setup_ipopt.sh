@@ -48,6 +48,9 @@ function install_conda_prerequisites() {
   echo "Installing prerequisites using conda"
   conda install libgomp conda-forge::liblapack libblas metis gcc_linux-64 \
     gxx_linux-64 gfortran_linux-64 wget pkg-config conda-build patch libcxx
+    
+  # Ensure LAPACK/BLAS are installed and available
+  conda install -y -c conda-forge lapack blas
 }
 
 function set_system_paths_loop() {
@@ -186,7 +189,16 @@ else
   cd "${SCRIPT_DIR}/ipopt_builder/ThirdParty-HSL"
   tar xvf $COINHSL_ARCHIVE
   mv $(ls -d coinhsl*/) coinhsl
-  ./configure --prefix="${HSL_HOME}"
+  
+  # Set BLAS/LAPACK variables for the CoinHSL build
+  export BLAS="-L${CONDA_PREFIX}/lib -lblas"
+  export LAPACK="-L${CONDA_PREFIX}/lib -llapack"
+  
+  # Configure HSL with explicit LAPACK linkage
+  ./configure --prefix="${HSL_HOME}" \
+    --with-blas="$BLAS" \
+    --with-lapack="$LAPACK"
+  
   make -j$(nproc)
   make install
 
